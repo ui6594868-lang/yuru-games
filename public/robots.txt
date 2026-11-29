@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://ui6594868-lang.github.io/yuru-party/sitemap.xml
+Sitemap: https://ui6594868-lang.github.io/yuru-games/sitemap.xml

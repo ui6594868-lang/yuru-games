@@ -9,7 +9,7 @@ export const DEFAULT_AD_CONFIG: AdConfig = {
   affiliateTitle: 'パーティーの買い出し＆人気ボードゲーム特集',
   operatorName: 'JUPPON運営事務局',
   contactEmail: 'ui6594868@gmail.com',
-  customDomain: 'ui6594868-lang.github.io/yuru-party',
+  customDomain: 'ui6594868-lang.github.io/yuru-games',
 };
 
 const AdConfigContext = createContext<AdConfig>(DEFAULT_AD_CONFIG);

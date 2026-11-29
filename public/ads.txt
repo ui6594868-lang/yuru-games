@@ -1,0 +1,2 @@
+# Google AdSense 審査通過後、以下の pub-0000000000000000 をご自身のパブリッシャーIDに書き換えて公開してください
+# google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0

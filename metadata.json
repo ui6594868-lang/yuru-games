@@ -1,0 +1,8 @@
+{
+  "name": "JUPPON｜10分パーティーゲームズ",
+  "description": "「暇」「パーティー」「飲み会」で検索してすぐ遊べる、10分で決着がつくブラウザパーティーゲーム集＆サイト運営・SEO・収益管理スタジオ。",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -7,7 +7,7 @@ export const DEFAULT_AD_CONFIG: AdConfig = {
   resultSlotId: '',
   affiliateUrl: '',
   affiliateTitle: 'パーティーの買い出し＆人気ボードゲーム特集',
-  operatorName: 'JUPPON運営事務局',
+  operatorName: '10分ゆるゲームズ運営事務局',
   contactEmail: 'ui6594868@gmail.com',
   customDomain: 'ui6594868-lang.github.io/yuru-games',
 };

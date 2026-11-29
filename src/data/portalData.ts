@@ -1,7 +1,10 @@
 import {
   GameCatalogItem,
+  GameId,
   GameRoadmapItem,
+  GenreTag,
   ImprovementTask,
+  PlayerCountPreset,
   RevenueLedgerEntry,
   SeoKeywordTarget,
 } from '../types';
@@ -13,6 +16,120 @@ import highLowCardsImg from '../assets/images/game_high_low_cards_1795967643738.
 
 export const HERO_BANNER_IMAGE = heroBannerImg;
 
+export interface PlayerCountOption {
+  id: Exclude<PlayerCountPreset, 'any'>;
+  shortLabel: string;
+  title: string;
+  tag: string;
+  scene: string;
+  durationHint: string;
+  recommendedGameId: GameId;
+  recommendedReason: string;
+}
+
+export const PLAYER_COUNT_OPTIONS: PlayerCountOption[] = [
+  {
+    id: '1',
+    shortLabel: '1人',
+    title: '1人で遊ぶ',
+    tag: '暇つぶし・ソロ',
+    scene: '電車の待ち時間やスキマ時間にサクッと',
+    durationHint: '約2〜5分',
+    recommendedGameId: 'blind-timer',
+    recommendedReason: 'スタートから3秒で数字が消える緊張感！片手操作・最短2分で気軽にリトライできます。',
+  },
+  {
+    id: '2',
+    shortLabel: '2人',
+    title: '2人で遊ぶ',
+    tag: 'サシ・ペア',
+    scene: '友達やカップルで向かい合って勝負・協力',
+    durationHint: '約3〜10分',
+    recommendedGameId: 'just-right-scale',
+    recommendedReason: 'お題のヒントから相手の感覚を当てる価値観ゲーム。2人の会話と笑いが自然に広がります。',
+  },
+  {
+    id: '3-4',
+    shortLabel: '3〜4人',
+    title: '3〜4人で遊ぶ',
+    tag: '少人数パーティー',
+    scene: 'ランチ・カフェ・少人数の宅飲みに',
+    durationHint: '約3〜10分',
+    recommendedGameId: 'word-wolf',
+    recommendedReason: 'スマホ1台を回して秘密のお題を確認。少人数でも会話が濃く盛り上がる王道心理戦です。',
+  },
+  {
+    id: '5+',
+    shortLabel: '5人以上',
+    title: '5人以上で遊ぶ',
+    tag: '大人数・飲み会',
+    scene: '飲み会・合コン・歓送迎会で一斉に盛り上がる',
+    durationHint: '約3〜10分',
+    recommendedGameId: 'majority-shock',
+    recommendedReason: '究極の2択を全員でこっそり投票！大人数で多数派・少数派が割れると一気に場が湧きます。',
+  },
+];
+
+export const GENRE_TAG_META: { id: GenreTag; label: string }[] = [
+  { id: 'all', label: 'すべて' },
+  { id: 'talk-psych', label: '心理戦・トーク' },
+  { id: 'values-coop', label: '価値観・ひらめき' },
+  { id: 'word-speed', label: 'ワード・早口' },
+  { id: 'card-luck', label: 'カード・度胸試し' },
+  { id: 'reflex-timer', label: 'スピード・体内時計' },
+];
+
+export function matchesPlayerCount(game: GameCatalogItem, preset: PlayerCountPreset): boolean {
+  if (preset === 'any') return true;
+  if (preset === '1') return game.minPlayers <= 1;
+  if (preset === '2') return game.minPlayers <= 2 && game.maxPlayers >= 2;
+  if (preset === '3-4') return game.minPlayers <= 4 && game.maxPlayers >= 3;
+  return game.maxPlayers >= 5;
+}
+
+export const FUNNY_PLAYER_PRESETS: string[] = [
+  'ぷりぷりぷりん',
+  'からあげ奉行',
+  '深夜のポテチ',
+  '二度寝マスター',
+  'もちもち大福',
+  '全力ダッシュ亀',
+  '謎のパリピ',
+  '冷蔵庫の番人',
+  'タピオカ仙人',
+  '焼きそばパン長',
+  '終電ギリギリ星人',
+  'こたつ虫',
+];
+
+export const FUNNY_TEAM_PRESETS: string[] = [
+  'ぷりぷりぷりん組',
+  'からあげ組',
+  'ぽてち組',
+  '二度寝組',
+  '大福組',
+  'ダッシュ亀組',
+  'パリピ組',
+  'こたつ組',
+];
+
+function shufflePick(pool: string[], count: number): string[] {
+  const copy = [...pool];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy.slice(0, count);
+}
+
+export function makeFunnyPlayerNames(count: number): string[] {
+  return shufflePick(FUNNY_PLAYER_PRESETS, count);
+}
+
+export function makeFunnyTeamNames(count: number): string[] {
+  return shufflePick(FUNNY_TEAM_PRESETS, count);
+}
+
 export const GAME_CATALOG: GameCatalogItem[] = [
   {
     id: 'word-wolf',
@@ -20,7 +137,10 @@ export const GAME_CATALOG: GameCatalogItem[] = [
     subtitle: '会話に紛れた少数派を炙り出す正体隠匿トーク',
     durationLabel: '約5〜8分',
     playersLabel: '3〜8人',
+    minPlayers: 3,
+    maxPlayers: 8,
     genreLabel: '心理戦・トーク',
+    genreTag: 'talk-psych',
     soloFriendly: false,
     partyFriendly: true,
     categories: ['all', 'party', 'talk'],
@@ -35,7 +155,10 @@ export const GAME_CATALOG: GameCatalogItem[] = [
     subtitle: '感覚のズレが笑いを生む0〜100シンクロゲーム',
     durationLabel: '約5〜10分',
     playersLabel: '1〜8人',
-    genreLabel: '価値観・協力',
+    minPlayers: 1,
+    maxPlayers: 8,
+    genreLabel: '価値観・ひらめき',
+    genreTag: 'values-coop',
     soloFriendly: true,
     partyFriendly: true,
     categories: ['all', 'solo-ok', 'party', 'talk'],
@@ -49,11 +172,14 @@ export const GAME_CATALOG: GameCatalogItem[] = [
     title: 'カタカナ＆NG禁止！ボムワード',
     subtitle: '60秒以内にNGワードを避けてお題を伝え切れ',
     durationLabel: '約4〜8分',
-    playersLabel: '1〜8人',
-    genreLabel: '反射・ワード',
-    soloFriendly: true,
+    playersLabel: '2〜8人',
+    minPlayers: 2,
+    maxPlayers: 8,
+    genreLabel: 'ワード・早口',
+    genreTag: 'word-speed',
+    soloFriendly: false,
     partyFriendly: true,
-    categories: ['all', 'solo-ok', 'party', 'talk'],
+    categories: ['all', 'party', 'talk'],
     imagePath: bombWordImg,
     description:
       '「電話」「画面」「アプリ」を使わずにスマホを説明できる？カウントダウンの緊張感で初対面でも一気に盛り上がる。',
@@ -64,8 +190,11 @@ export const GAME_CATALOG: GameCatalogItem[] = [
     title: 'ハイ＆ロー・チキンレース',
     subtitle: '次のトランプは上か下か。欲張ると全没収！',
     durationLabel: '約3〜7分',
-    playersLabel: '1〜6人',
+    playersLabel: '1〜8人',
+    minPlayers: 1,
+    maxPlayers: 8,
     genreLabel: 'カード・度胸試し',
+    genreTag: 'card-luck',
     soloFriendly: true,
     partyFriendly: true,
     categories: ['all', 'solo-ok', 'party', 'card'],
@@ -80,7 +209,10 @@ export const GAME_CATALOG: GameCatalogItem[] = [
     subtitle: '究極の2択で多数派に入れ！少数派は即アウト',
     durationLabel: '約5分',
     playersLabel: '3〜10人',
-    genreLabel: '心理戦・多数決',
+    minPlayers: 3,
+    maxPlayers: 10,
+    genreLabel: '心理戦・トーク',
+    genreTag: 'talk-psych',
     soloFriendly: false,
     partyFriendly: true,
     categories: ['all', 'party', 'talk'],
@@ -95,7 +227,10 @@ export const GAME_CATALOG: GameCatalogItem[] = [
     subtitle: '目隠しタイマーを10.00秒ジャストで止めろ',
     durationLabel: '約2〜5分',
     playersLabel: '1〜8人',
-    genreLabel: '反射・度胸試し',
+    minPlayers: 1,
+    maxPlayers: 8,
+    genreLabel: 'スピード・体内時計',
+    genreTag: 'reflex-timer',
     soloFriendly: true,
     partyFriendly: true,
     categories: ['all', 'solo-ok', 'party', 'card'],
@@ -162,25 +297,26 @@ export interface ScaleTheme {
   right: string;
   category: string;
   sampleClue: string;
+  sampleValue: number;
 }
 
 export const SCALE_THEMES: ScaleTheme[] = [
-  { left: '安い', right: '高い', category: '金銭感覚', sampleClue: 'コンビニのちょっと良いスイーツ' },
-  { left: '朝っぽい', right: '夜っぽい', category: '時間帯', sampleClue: 'ジャズが流れるカフェ' },
-  { left: 'すぐ忘れる', right: '一生忘れない', category: '記憶', sampleClue: '小学生のときの自由研究のテーマ' },
-  { left: '弱い', right: '最強', category: '強さ', sampleClue: '本気を出した大型犬' },
-  { left: '地味', right: '派手', category: '見た目', sampleClue: '文化祭のステージ衣装' },
-  { left: '初心者向け', right: 'ガチ勢向け', category: '難易度', sampleClue: 'キャンプで薪から火を起こす' },
-  { left: '落ち着く', right: 'テンション上がる', category: '感情', sampleClue: '金曜日の夜20時' },
-  { left: '体に悪い', right: '体に良い', category: '健康', sampleClue: '夜中に食べる具だくさん味噌汁' },
-  { left: '日常的', right: '非日常', category: '体験', sampleClue: '少し遠出して日帰り温泉' },
-  { left: '無口', right: 'おしゃべり', category: 'キャラ', sampleClue: '美容室の気さくな担当さん' },
-  { left: '寒い', right: '暑い', category: '温度', sampleClue: '春先のちょっと風が冷たい日' },
-  { left: 'インドア', right: 'アウトドア', category: '趣味', sampleClue: '大型ショッピングモールで散歩' },
-  { left: '重たい', right: '軽い', category: '重量・ノリ', sampleClue: '友達からの「今日暇？」のLINE' },
-  { left: 'すぐ終わる', right: '果てしない', category: '時間感覚', sampleClue: '歯医者の定期検診' },
-  { left: 'ありきたり', right: 'クセが強い', category: '個性', sampleClue: 'パクチー山盛りのラーメン' },
-  { left: '昔っぽい', right: '未来的', category: '時代', sampleClue: 'QRコード決済で屋台払い' },
+  { left: '安い', right: '高い', category: '金銭感覚', sampleClue: 'コンビニのちょっと良いスイーツ', sampleValue: 38 },
+  { left: '朝っぽい', right: '夜っぽい', category: '時間帯', sampleClue: 'ジャズが流れるカフェ', sampleValue: 74 },
+  { left: 'すぐ忘れる', right: '一生忘れない', category: '記憶', sampleClue: '小学生のときの自由研究のテーマ', sampleValue: 42 },
+  { left: '弱い', right: '最強', category: '強さ', sampleClue: '本気を出した大型犬', sampleValue: 72 },
+  { left: '地味', right: '派手', category: '見た目', sampleClue: '文化祭のステージ衣装', sampleValue: 76 },
+  { left: '初心者向け', right: 'ガチ勢向け', category: '難易度', sampleClue: 'キャンプで薪から火を起こす', sampleValue: 68 },
+  { left: '落ち着く', right: 'テンション上がる', category: '感情', sampleClue: '金曜日の夜20時', sampleValue: 86 },
+  { left: '体に悪い', right: '体に良い', category: '健康', sampleClue: '夜中に食べる具だくさん味噌汁', sampleValue: 64 },
+  { left: '日常的', right: '非日常', category: '体験', sampleClue: '少し遠出して日帰り温泉', sampleValue: 58 },
+  { left: '無口', right: 'おしゃべり', category: 'キャラ', sampleClue: '美容室の気さくな担当さん', sampleValue: 72 },
+  { left: '寒い', right: '暑い', category: '温度', sampleClue: '春先のちょっと風が冷たい日', sampleValue: 34 },
+  { left: 'インドア', right: 'アウトドア', category: '趣味', sampleClue: '大型ショッピングモールで散歩', sampleValue: 46 },
+  { left: '重たい', right: '軽い', category: '重量・ノリ', sampleClue: '友達からの「今日暇？」のLINE', sampleValue: 82 },
+  { left: 'すぐ終わる', right: '果てしない', category: '時間感覚', sampleClue: '歯医者の定期検診', sampleValue: 36 },
+  { left: 'ありきたり', right: 'クセが強い', category: '個性', sampleClue: 'パクチー山盛りのラーメン', sampleValue: 78 },
+  { left: '昔っぽい', right: '未来的', category: '時代', sampleClue: 'QRコード決済で屋台払い', sampleValue: 62 },
 ];
 
 export interface BombWordCard {
@@ -223,7 +359,7 @@ export const INITIAL_SEO_KEYWORDS: SeoKeywordTarget[] = [
     intent: '暇系',
     monthlyVolume: 49500,
     difficulty: '高',
-    currentRank: 18,
+    currentRank: 0,
     targetRank: 5,
     landingPage: '/?filter=solo-ok',
     optimized: true,
@@ -234,7 +370,7 @@ export const INITIAL_SEO_KEYWORDS: SeoKeywordTarget[] = [
     intent: 'パーティー系',
     monthlyVolume: 14800,
     difficulty: '中',
-    currentRank: 7,
+    currentRank: 0,
     targetRank: 1,
     landingPage: '/?filter=party',
     optimized: true,
@@ -245,7 +381,7 @@ export const INITIAL_SEO_KEYWORDS: SeoKeywordTarget[] = [
     intent: 'パーティー系',
     monthlyVolume: 22200,
     difficulty: '中',
-    currentRank: 11,
+    currentRank: 0,
     targetRank: 3,
     landingPage: '/games/word-wolf',
     optimized: true,
@@ -256,7 +392,7 @@ export const INITIAL_SEO_KEYWORDS: SeoKeywordTarget[] = [
     intent: 'パーティー系',
     monthlyVolume: 33100,
     difficulty: '高',
-    currentRank: 14,
+    currentRank: 0,
     targetRank: 4,
     landingPage: '/games/word-wolf',
     optimized: false,
@@ -267,7 +403,7 @@ export const INITIAL_SEO_KEYWORDS: SeoKeywordTarget[] = [
     intent: '人数・シーン別',
     monthlyVolume: 18100,
     difficulty: '低',
-    currentRank: 9,
+    currentRank: 0,
     targetRank: 2,
     landingPage: '/games/just-right-scale',
     optimized: true,
@@ -278,7 +414,7 @@ export const INITIAL_SEO_KEYWORDS: SeoKeywordTarget[] = [
     intent: '暇系',
     monthlyVolume: 9900,
     difficulty: '低',
-    currentRank: 6,
+    currentRank: 0,
     targetRank: 1,
     landingPage: '/games/high-low-party',
     optimized: false,
@@ -323,48 +459,7 @@ export const INITIAL_IMPROVEMENT_TASKS: ImprovementTask[] = [
   },
 ];
 
-export const INITIAL_LEDGER_ENTRIES: RevenueLedgerEntry[] = [
-  {
-    id: 'rev-1',
-    date: '2026-11-05',
-    category: 'アドセンス広告',
-    title: 'リザルト画面・ロビーディスプレイ広告（11月前半）',
-    amount: 42800,
-    status: '確定',
-  },
-  {
-    id: 'rev-2',
-    date: '2026-11-12',
-    category: 'アフィリエイト',
-    title: 'ボドゲ・パーティーグッズAmazonアソシエイト送客',
-    amount: 18400,
-    status: '確定',
-  },
-  {
-    id: 'rev-3',
-    date: '2026-11-18',
-    category: '企業タイアップ',
-    title: 'クラフト飲料メーカー協賛「ほろ酔い限定お題パック」掲載',
-    amount: 85000,
-    status: '見込み',
-  },
-  {
-    id: 'rev-4',
-    date: '2026-11-20',
-    category: '有料お題パック',
-    title: 'イベント幹事向け広告非表示＆カスタムお題1DAYパス',
-    amount: 14700,
-    status: '確定',
-  },
-  {
-    id: 'rev-5',
-    date: '2026-11-01',
-    category: 'サーバー・ドメイン費',
-    title: 'Cloud Run / CDN・ドメイン維持費',
-    amount: -4800,
-    status: '確定',
-  },
-];
+export const INITIAL_LEDGER_ENTRIES: RevenueLedgerEntry[] = [];
 
 export const INITIAL_ROADMAP: GameRoadmapItem[] = [
   {

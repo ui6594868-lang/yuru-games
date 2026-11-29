@@ -52,7 +52,7 @@ export const OpsSeoView: React.FC<OpsSeoViewProps> = ({
       intent: newKwIntent,
       monthlyVolume: Number(newKwVolume) || 1000,
       difficulty: '中',
-      currentRank: 25,
+      currentRank: 0,
       targetRank: 5,
       landingPage: '/',
       optimized: false,
@@ -118,9 +118,9 @@ export const OpsSeoView: React.FC<OpsSeoViewProps> = ({
           Google検索スニペット・実装済みSEOタグプレビュー
         </h2>
         <div className="border-t border-slate-100 pt-3 space-y-1 max-w-2xl">
-          <p className="text-xs text-slate-500 font-mono">https://juppon-games.app › games</p>
+          <p className="text-xs text-slate-500 font-mono">https://ui6594868-lang.github.io/yuru-games/</p>
           <p className="text-lg font-semibold text-blue-700">
-            JUPPON｜10分で遊びきれる無料パーティー＆暇つぶしゲーム集
+            10分ゆるゲームズ｜暇つぶし・パーティーで即遊べる無料ゲーム集
           </p>
           <p className="text-sm text-slate-600 leading-relaxed">
             「暇」「パーティー」「飲み会」ですぐ遊べる、インストール不要・10分完結の無料ブラウザパーティーゲーム集。1人用から8人対戦まで今すぐスタート。
@@ -189,7 +189,8 @@ export const OpsSeoView: React.FC<OpsSeoViewProps> = ({
                     {kw.monthlyVolume.toLocaleString()}
                   </td>
                   <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-700">
-                    {kw.currentRank}位 → <span className="font-bold text-rose-600">{kw.targetRank}位</span>
+                    {kw.currentRank > 0 ? `${kw.currentRank}位` : '未計測'} →{' '}
+                    <span className="font-bold text-rose-600">目標 {kw.targetRank}位</span>
                   </td>
                   <td className="py-3 px-4 font-mono text-xs text-slate-500">{kw.landingPage}</td>
                   <td className="py-3 px-4">

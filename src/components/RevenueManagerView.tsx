@@ -125,7 +125,7 @@ export const RevenueManagerView: React.FC<RevenueManagerViewProps> = ({
           </p>
         </div>
         <div className="p-5 border-r border-slate-200">
-          <p className="text-xs text-slate-500">サイト累計ゲームプレイ数</p>
+          <p className="text-xs text-slate-500">この端末での累計プレイ数</p>
           <p className="mt-1 font-mono text-2xl font-bold text-slate-950 tabular-nums">
             {totalPlays.toLocaleString()} 回
           </p>
@@ -486,6 +486,13 @@ export const RevenueManagerView: React.FC<RevenueManagerViewProps> = ({
                   </td>
                 </tr>
               ))}
+              {filteredLedger.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="py-8 text-center text-sm text-slate-500">
+                    まだ収支の記録はありません。下のフォームから実際の売上やドメイン費を追加できます。
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>

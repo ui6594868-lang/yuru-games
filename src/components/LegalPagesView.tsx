@@ -75,7 +75,7 @@ export const LegalPagesView: React.FC<LegalPagesViewProps> = ({
               1. 広告の配信について
             </h2>
             <p>
-              当サイト（JUPPON｜10分パーティーゲームズ）は、第三者配信の広告サービス（Google AdSense 等）およびアフィリエイトプログラムを利用する場合があります。
+              当サイト（10分ゆるゲームズ）は、第三者配信の広告サービス（Google AdSense 等）およびアフィリエイトプログラムを利用する場合があります。
             </p>
             <p>
               広告配信事業者は、ユーザーの興味に応じた商品やサービスの広告を表示するため、当サイトや他サイトへのアクセスに関する情報「Cookie」（氏名、住所、メールアドレス、電話番号は含まれません）を使用することがあります。
@@ -160,7 +160,7 @@ export const LegalPagesView: React.FC<LegalPagesViewProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs">
             <div>
               <p className="text-slate-500">サイト名</p>
-              <p className="mt-0.5 font-semibold text-slate-900">JUPPON｜10分パーティーゲームズ</p>
+              <p className="mt-0.5 font-semibold text-slate-900">10分ゆるゲームズ</p>
             </div>
             <div>
               <p className="text-slate-500">運営者名</p>
@@ -188,7 +188,7 @@ export const LegalPagesView: React.FC<LegalPagesViewProps> = ({
               <div className="flex flex-wrap justify-center gap-3 pt-2">
                 <a
                   href={`mailto:${adConfig.contactEmail}?subject=${encodeURIComponent(
-                    `[JUPPON お問い合わせ] ${senderName}`
+                    `[10分ゆるゲームズ お問い合わせ] ${senderName}`
                   )}&body=${encodeURIComponent(
                     `お名前: ${senderName}\n返信先: ${senderEmail}\n\n${message}`
                   )}`}

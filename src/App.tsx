@@ -10,15 +10,17 @@ import {
   INITIAL_LEDGER_ENTRIES,
   INITIAL_ROADMAP,
   INITIAL_SEO_KEYWORDS,
+  matchesPlayerCount,
 } from './data/portalData';
 import {
   AdConfig,
-  GameCategoryFilter,
   GameId,
   GamePlayStats,
   GameRoadmapItem,
+  GenreTag,
   ImprovementTask,
   MonetizationSlots,
+  PlayerCountPreset,
   PortalSection,
   RevenueLedgerEntry,
   SeoKeywordTarget,
@@ -36,15 +38,15 @@ import { HighLowPartyGame } from './components/games/HighLowPartyGame';
 import { MajorityShockGame } from './components/games/MajorityShockGame';
 import { BlindTimerGame } from './components/games/BlindTimerGame';
 
-const STORAGE_KEY = 'juppon_portal_state_v2';
+const STORAGE_KEY = 'yuru_games_state_v1';
 
 const DEFAULT_PLAY_STATS: Record<GameId, GamePlayStats> = {
-  'word-wolf': { plays: 1842, completions: 1620, totalMinutes: 11200, adImpressions: 1590, adClicks: 46 },
-  'just-right-scale': { plays: 1290, completions: 1110, totalMinutes: 8900, adImpressions: 1095, adClicks: 31 },
-  'bomb-word': { plays: 1105, completions: 960, totalMinutes: 5800, adImpressions: 940, adClicks: 24 },
-  'high-low-party': { plays: 2140, completions: 1980, totalMinutes: 9100, adImpressions: 1910, adClicks: 52 },
-  'majority-shock': { plays: 980, completions: 895, totalMinutes: 4300, adImpressions: 860, adClicks: 28 },
-  'blind-timer': { plays: 1650, completions: 1590, totalMinutes: 4800, adImpressions: 1480, adClicks: 39 },
+  'word-wolf': { plays: 0, completions: 0, totalMinutes: 0, adImpressions: 0, adClicks: 0 },
+  'just-right-scale': { plays: 0, completions: 0, totalMinutes: 0, adImpressions: 0, adClicks: 0 },
+  'bomb-word': { plays: 0, completions: 0, totalMinutes: 0, adImpressions: 0, adClicks: 0 },
+  'high-low-party': { plays: 0, completions: 0, totalMinutes: 0, adImpressions: 0, adClicks: 0 },
+  'majority-shock': { plays: 0, completions: 0, totalMinutes: 0, adImpressions: 0, adClicks: 0 },
+  'blind-timer': { plays: 0, completions: 0, totalMinutes: 0, adImpressions: 0, adClicks: 0 },
 };
 
 const DEFAULT_SLOTS: MonetizationSlots = {
@@ -97,11 +99,10 @@ export default function App() {
   const [initial] = useState<PersistedState>(() => loadInitialState());
   const [activeSection, setActiveSection] = useState<PortalSection>('games');
   const [legalTab, setLegalTab] = useState<LegalTab>('privacy');
-  const [activeNavTarget, setActiveNavTarget] = useState<TopNavTarget>('all');
-  const [catalogFilter, setCatalogFilter] = useState<GameCategoryFilter>('all');
+  const [selectedPlayerCount, setSelectedPlayerCount] = useState<PlayerCountPreset | null>(null);
+  const [selectedGenre, setSelectedGenre] = useState<GenreTag>('all');
   const [activeGame, setActiveGame] = useState<GameId | null>(null);
   const [muted, setMuted] = useState(false);
-  const [tipNotice, setTipNotice] = useState(false);
 
   const [playStats, setPlayStats] = useState<Record<GameId, GamePlayStats>>(initial.playStats);
   const [monetizationSlots, setMonetizationSlots] = useState<MonetizationSlots>(initial.monetizationSlots);
@@ -132,39 +133,50 @@ export default function App() {
     const next = !muted;
     soundEngine.muted = next;
     setMuted(next);
-    if (!next) soundEngine.playClick();
+    if (next) {
+      soundEngine.stopSpeaking();
+    } else {
+      soundEngine.playClick();
+    }
   };
 
   const handleLaunchGame = (id: GameId) => {
+    soundEngine.stopSpeaking();
     soundEngine.playClick();
     setActiveGame(id);
     setActiveSection('games');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handlePlayRandom = () => {
-    const randomGame = GAME_CATALOG[Math.floor(Math.random() * GAME_CATALOG.length)];
+    const pool = selectedPlayerCount
+      ? GAME_CATALOG.filter((g) => matchesPlayerCount(g, selectedPlayerCount))
+      : GAME_CATALOG;
+    const list = pool.length > 0 ? pool : GAME_CATALOG;
+    const randomGame = list[Math.floor(Math.random() * list.length)];
     handleLaunchGame(randomGame.id);
   };
 
+  const handleSelectPlayerCount = (next: PlayerCountPreset | null) => {
+    soundEngine.playClick();
+    setSelectedPlayerCount(next);
+    setSelectedGenre('all');
+  };
+
   const handleSelectNav = (target: TopNavTarget) => {
+    soundEngine.stopSpeaking();
     soundEngine.playClick();
     setActiveGame(null);
     setActiveSection('games');
-    setActiveNavTarget(target);
 
     if (target === 'all') {
-      setCatalogFilter('all');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    } else if (target === 'solo-ok' || target === 'party') {
-      setCatalogFilter(target);
-      window.setTimeout(() => {
-        document.getElementById('game-catalog')?.scrollIntoView({ behavior: 'smooth' });
-      }, 40);
-    } else if (target === 'faq') {
-      window.setTimeout(() => {
-        document.getElementById('faq-section')?.scrollIntoView({ behavior: 'smooth' });
-      }, 40);
+      setSelectedPlayerCount(null);
+      setSelectedGenre('all');
+    } else if (target === 'solo-ok') {
+      setSelectedPlayerCount('1');
+      setSelectedGenre('all');
+    } else if (target === 'party') {
+      setSelectedPlayerCount('5+');
+      setSelectedGenre('all');
     }
   };
 
@@ -202,14 +214,32 @@ export default function App() {
     }));
   };
 
+  const initialPlayerCount =
+    selectedPlayerCount === '1'
+      ? 1
+      : selectedPlayerCount === '2'
+      ? 2
+      : selectedPlayerCount === '3-4'
+      ? 4
+      : selectedPlayerCount === '5+'
+      ? 6
+      : undefined;
+
+  const exitGame = () => {
+    soundEngine.stopSpeaking();
+    soundEngine.playClick();
+    setActiveGame(null);
+  };
+
   const renderActiveGame = () => {
     if (!activeGame) return null;
     switch (activeGame) {
       case 'word-wolf':
         return (
           <WordWolfGame
+            initialPlayerCount={initialPlayerCount}
             showResultBanner={monetizationSlots.resultBanner}
-            onExit={() => setActiveGame(null)}
+            onExit={exitGame}
             onGameStart={() => recordGameStart('word-wolf')}
             onGameComplete={(m) => recordGameComplete('word-wolf', m)}
             onSponsorClick={() => recordSponsorClick('word-wolf')}
@@ -218,8 +248,9 @@ export default function App() {
       case 'just-right-scale':
         return (
           <JustRightScaleGame
+            initialPlayerCount={initialPlayerCount}
             showResultBanner={monetizationSlots.resultBanner}
-            onExit={() => setActiveGame(null)}
+            onExit={exitGame}
             onGameStart={() => recordGameStart('just-right-scale')}
             onGameComplete={(m) => recordGameComplete('just-right-scale', m)}
             onSponsorClick={() => recordSponsorClick('just-right-scale')}
@@ -228,8 +259,9 @@ export default function App() {
       case 'bomb-word':
         return (
           <BombWordGame
+            initialPlayerCount={initialPlayerCount}
             showResultBanner={monetizationSlots.resultBanner}
-            onExit={() => setActiveGame(null)}
+            onExit={exitGame}
             onGameStart={() => recordGameStart('bomb-word')}
             onGameComplete={(m) => recordGameComplete('bomb-word', m)}
             onSponsorClick={() => recordSponsorClick('bomb-word')}
@@ -238,8 +270,9 @@ export default function App() {
       case 'high-low-party':
         return (
           <HighLowPartyGame
+            initialPlayerCount={initialPlayerCount}
             showResultBanner={monetizationSlots.resultBanner}
-            onExit={() => setActiveGame(null)}
+            onExit={exitGame}
             onGameStart={() => recordGameStart('high-low-party')}
             onGameComplete={(m) => recordGameComplete('high-low-party', m)}
             onSponsorClick={() => recordSponsorClick('high-low-party')}
@@ -248,8 +281,9 @@ export default function App() {
       case 'majority-shock':
         return (
           <MajorityShockGame
+            initialPlayerCount={initialPlayerCount}
             showResultBanner={monetizationSlots.resultBanner}
-            onExit={() => setActiveGame(null)}
+            onExit={exitGame}
             onGameStart={() => recordGameStart('majority-shock')}
             onGameComplete={(m) => recordGameComplete('majority-shock', m)}
             onSponsorClick={() => recordSponsorClick('majority-shock')}
@@ -258,8 +292,9 @@ export default function App() {
       case 'blind-timer':
         return (
           <BlindTimerGame
+            initialPlayerCount={initialPlayerCount}
             showResultBanner={monetizationSlots.resultBanner}
-            onExit={() => setActiveGame(null)}
+            onExit={exitGame}
             onGameStart={() => recordGameStart('blind-timer')}
             onGameComplete={(m) => recordGameComplete('blind-timer', m)}
             onSponsorClick={() => recordSponsorClick('blind-timer')}
@@ -269,210 +304,188 @@ export default function App() {
   };
 
   const openLegalTab = (tab: LegalTab) => {
+    soundEngine.stopSpeaking();
     soundEngine.playClick();
     setActiveGame(null);
     setLegalTab(tab);
     setActiveSection('legal');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  const isPlayerSelectScreen =
+    !activeGame && activeSection === 'games' && selectedPlayerCount === null;
+  const showTwoRowTabs =
+    !activeGame && activeSection === 'games' && selectedPlayerCount !== null;
+  const isScrollableSecondaryView =
+    !activeGame && (activeSection === 'legal' || activeSection === 'admin');
 
   return (
     <AdConfigProvider value={adConfig}>
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
-      <TopBar
-        activeTarget={activeNavTarget}
-        isAdminView={activeSection !== 'games'}
-        onSelectNav={handleSelectNav}
-        onPlayRandom={handlePlayRandom}
-      />
+      <div className="h-[100dvh] overflow-hidden flex flex-col bg-slate-50 text-slate-900">
+        <TopBar
+          selectedPlayerCount={selectedPlayerCount}
+          selectedGenre={selectedGenre}
+          showTwoRowTabs={showTwoRowTabs}
+          muted={muted}
+          onSelectHome={() => handleSelectNav('all')}
+          onSelectPlayerCount={(preset) => handleSelectPlayerCount(preset)}
+          onSelectGenre={(genre) => {
+            soundEngine.playClick();
+            setSelectedGenre(genre);
+          }}
+          onToggleMute={handleToggleMute}
+          onPlayRandom={handlePlayRandom}
+        />
 
-      <div className="flex-1">
-        {activeGame ? (
-          renderActiveGame()
-        ) : activeSection === 'legal' ? (
-          <LegalPagesView
-            initialTab={legalTab}
-            adConfig={adConfig}
-            onBack={() => {
-              setActiveSection('games');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-          />
-        ) : activeSection === 'admin' ? (
-          <OpsAdminShell
-            playStats={playStats}
-            monetizationSlots={monetizationSlots}
-            ledgerEntries={ledgerEntries}
-            seoKeywords={seoKeywords}
-            improvementTasks={improvementTasks}
-            roadmapItems={roadmapItems}
-            adConfig={adConfig}
-            onUpdateAdConfig={setAdConfig}
-            onBackToSite={() => {
-              setActiveSection('games');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            onToggleSlot={(key) =>
-              setMonetizationSlots((prev) => ({ ...prev, [key]: !prev[key] }))
-            }
-            onAddLedgerEntry={(entry) =>
-              setLedgerEntries((prev) => [{ ...entry, id: `rev-${Date.now()}` }, ...prev])
-            }
-            onToggleEntryStatus={(id) =>
-              setLedgerEntries((prev) =>
-                prev.map((e) =>
-                  e.id === id ? { ...e, status: e.status === '確定' ? '見込み' : '確定' } : e
+        <div
+          className={
+            isScrollableSecondaryView
+              ? 'flex-1 min-h-0 overflow-y-auto'
+              : 'flex-1 min-h-0 overflow-hidden'
+          }
+        >
+          {activeGame ? (
+            renderActiveGame()
+          ) : activeSection === 'legal' ? (
+            <LegalPagesView
+              initialTab={legalTab}
+              adConfig={adConfig}
+              onBack={() => setActiveSection('games')}
+            />
+          ) : activeSection === 'admin' ? (
+            <OpsAdminShell
+              playStats={playStats}
+              monetizationSlots={monetizationSlots}
+              ledgerEntries={ledgerEntries}
+              seoKeywords={seoKeywords}
+              improvementTasks={improvementTasks}
+              roadmapItems={roadmapItems}
+              adConfig={adConfig}
+              onUpdateAdConfig={setAdConfig}
+              onBackToSite={() => setActiveSection('games')}
+              onToggleSlot={(key) =>
+                setMonetizationSlots((prev) => ({ ...prev, [key]: !prev[key] }))
+              }
+              onAddLedgerEntry={(entry) =>
+                setLedgerEntries((prev) => [{ ...entry, id: `rev-${Date.now()}` }, ...prev])
+              }
+              onToggleEntryStatus={(id) =>
+                setLedgerEntries((prev) =>
+                  prev.map((e) =>
+                    e.id === id ? { ...e, status: e.status === '確定' ? '見込み' : '確定' } : e
+                  )
                 )
-              )
-            }
-            onDeleteLedgerEntry={(id) =>
-              setLedgerEntries((prev) => prev.filter((e) => e.id !== id))
-            }
-            onAddKeyword={(kw) =>
-              setSeoKeywords((prev) => [...prev, { ...kw, id: `kw-${Date.now()}` }])
-            }
-            onToggleKeywordOptimized={(id) =>
-              setSeoKeywords((prev) =>
-                prev.map((k) => (k.id === id ? { ...k, optimized: !k.optimized } : k))
-              )
-            }
-            onDeleteKeyword={(id) =>
-              setSeoKeywords((prev) => prev.filter((k) => k.id !== id))
-            }
-            onAddTask={(task) =>
-              setImprovementTasks((prev) => [...prev, { ...task, id: `task-${Date.now()}` }])
-            }
-            onCycleTaskStatus={(id) =>
-              setImprovementTasks((prev) =>
-                prev.map((t) => {
-                  if (t.id !== id) return t;
-                  const nextStatus: ImprovementTask['status'] =
-                    t.status === '未着手'
-                      ? '検証中'
-                      : t.status === '検証中'
-                      ? '実装済み'
-                      : '未着手';
-                  return { ...t, status: nextStatus };
-                })
-              )
-            }
-            onDeleteTask={(id) =>
-              setImprovementTasks((prev) => prev.filter((t) => t.id !== id))
-            }
-            onAddIdea={(item) =>
-              setRoadmapItems((prev) => [...prev, { ...item, id: `rm-${Date.now()}` }])
-            }
-            onCycleRoadmapStatus={(id) =>
-              setRoadmapItems((prev) =>
-                prev.map((r) => {
-                  if (r.id !== id) return r;
-                  const next: GameRoadmapItem['status'] =
-                    r.status === '企画案' ? '開発中' : r.status === '開発中' ? '公開中' : '企画案';
-                  return { ...r, status: next };
-                })
-              )
-            }
-            onDeleteIdea={(id) =>
-              setRoadmapItems((prev) => prev.filter((r) => r.id !== id))
-            }
-            onLaunchGame={handleLaunchGame}
-          />
-        ) : (
-          <PortalHome
-            playStats={playStats}
-            monetizationSlots={monetizationSlots}
-            filter={catalogFilter}
-            muted={muted}
-            onChangeFilter={(f) => setCatalogFilter(f)}
-            onToggleMute={handleToggleMute}
-            onLaunchGame={handleLaunchGame}
-            onSponsorClick={() => recordSponsorClick('word-wolf')}
-          />
-        )}
-      </div>
+              }
+              onDeleteLedgerEntry={(id) =>
+                setLedgerEntries((prev) => prev.filter((e) => e.id !== id))
+              }
+              onAddKeyword={(kw) =>
+                setSeoKeywords((prev) => [...prev, { ...kw, id: `kw-${Date.now()}` }])
+              }
+              onToggleKeywordOptimized={(id) =>
+                setSeoKeywords((prev) =>
+                  prev.map((k) => (k.id === id ? { ...k, optimized: !k.optimized } : k))
+                )
+              }
+              onDeleteKeyword={(id) =>
+                setSeoKeywords((prev) => prev.filter((k) => k.id !== id))
+              }
+              onAddTask={(task) =>
+                setImprovementTasks((prev) => [...prev, { ...task, id: `task-${Date.now()}` }])
+              }
+              onCycleTaskStatus={(id) =>
+                setImprovementTasks((prev) =>
+                  prev.map((t) => {
+                    if (t.id !== id) return t;
+                    const nextStatus: ImprovementTask['status'] =
+                      t.status === '未着手'
+                        ? '検証中'
+                        : t.status === '検証中'
+                        ? '実装済み'
+                        : '未着手';
+                    return { ...t, status: nextStatus };
+                  })
+                )
+              }
+              onDeleteTask={(id) =>
+                setImprovementTasks((prev) => prev.filter((t) => t.id !== id))
+              }
+              onAddIdea={(item) =>
+                setRoadmapItems((prev) => [...prev, { ...item, id: `rm-${Date.now()}` }])
+              }
+              onCycleRoadmapStatus={(id) =>
+                setRoadmapItems((prev) =>
+                  prev.map((r) => {
+                    if (r.id !== id) return r;
+                    const next: GameRoadmapItem['status'] =
+                      r.status === '企画案' ? '開発中' : r.status === '開発中' ? '公開中' : '企画案';
+                    return { ...r, status: next };
+                  })
+                )
+              }
+              onDeleteIdea={(id) =>
+                setRoadmapItems((prev) => prev.filter((r) => r.id !== id))
+              }
+              onLaunchGame={handleLaunchGame}
+            />
+          ) : (
+            <PortalHome
+              monetizationSlots={monetizationSlots}
+              selectedPlayerCount={selectedPlayerCount}
+              selectedGenre={selectedGenre}
+              onSelectPlayerCount={handleSelectPlayerCount}
+              onSelectGenre={(genre) => {
+                soundEngine.playClick();
+                setSelectedGenre(genre);
+              }}
+              onLaunchGame={handleLaunchGame}
+              onSponsorClick={() => recordSponsorClick('word-wolf')}
+            />
+          )}
+        </div>
 
-      <footer className="border-t border-slate-200 bg-white mt-12">
-        <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <p className="font-display text-sm font-bold text-slate-900">
-              JUPPON｜10分パーティーゲームズ
-            </p>
-            <p className="text-xs text-slate-500">
-              暇つぶし・パーティーですぐ遊べる無料ブラウザゲーム集
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-5 text-xs text-slate-600">
-            <button
-              type="button"
-              onClick={() => handleSelectNav('all')}
-              className="hover:text-slate-950 cursor-pointer"
-            >
-              ゲーム一覧
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSelectNav('solo-ok')}
-              className="hover:text-slate-950 cursor-pointer"
-            >
-              1人で暇つぶし
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSelectNav('party')}
-              className="hover:text-slate-950 cursor-pointer"
-            >
-              みんなでパーティー
-            </button>
-            <button
-              type="button"
-              onClick={() => openLegalTab('privacy')}
-              className="hover:text-slate-950 cursor-pointer"
-            >
-              プライバシーポリシー
-            </button>
-            <button
-              type="button"
-              onClick={() => openLegalTab('terms')}
-              className="hover:text-slate-950 cursor-pointer"
-            >
-              利用規約
-            </button>
-            <button
-              type="button"
-              onClick={() => openLegalTab('contact')}
-              className="hover:text-slate-950 cursor-pointer"
-            >
-              運営者情報・お問い合わせ
-            </button>
-            {monetizationSlots.tipJarFooter && (
+        {/* Single-line compact footer on Step 2 only (never causes vertical page scroll) */}
+        {!isPlayerSelectScreen && !activeGame && activeSection === 'games' && (
+          <footer className="shrink-0 border-t border-slate-200 bg-white px-3 py-1.5 sm:px-6">
+            <div className="mx-auto max-w-6xl flex items-center justify-between gap-2 text-[10px] sm:text-xs text-slate-500 whitespace-nowrap overflow-x-auto no-scrollbar">
+              <div className="flex items-center gap-3 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => openLegalTab('privacy')}
+                  className="hover:text-slate-900 cursor-pointer"
+                >
+                  プライバシー
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openLegalTab('terms')}
+                  className="hover:text-slate-900 cursor-pointer"
+                >
+                  利用規約
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openLegalTab('contact')}
+                  className="hover:text-slate-900 cursor-pointer"
+                >
+                  運営情報
+                </button>
+              </div>
               <button
                 type="button"
                 onClick={() => {
-                  setTipNotice(true);
-                  setTimeout(() => setTipNotice(false), 2500);
+                  soundEngine.stopSpeaking();
+                  soundEngine.playClick();
+                  setActiveGame(null);
+                  setActiveSection('admin');
                 }}
-                className="font-semibold text-rose-600 hover:text-rose-700 cursor-pointer"
+                className="text-slate-400 hover:text-slate-800 shrink-0 cursor-pointer"
               >
-                {tipNotice ? '応援ありがとうございます！' : '10分楽しめたら開発を応援'}
+                収益・運営管理
               </button>
-            )}
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.playClick();
-                setActiveGame(null);
-                setActiveSection('admin');
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-              className="text-slate-400 hover:text-slate-800 cursor-pointer"
-            >
-              サイト運営・収益管理
-            </button>
-          </div>
-        </div>
-      </footer>
-    </div>
+            </div>
+          </footer>
+        )}
+      </div>
     </AdConfigProvider>
   );
 }

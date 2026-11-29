@@ -23,13 +23,26 @@ export type GameId =
 
 export type GameCategoryFilter = 'all' | 'solo-ok' | 'party' | 'talk' | 'card';
 
+export type PlayerCountPreset = '1' | '2' | '3-4' | '5+' | 'any';
+
+export type GenreTag =
+  | 'all'
+  | 'talk-psych'
+  | 'values-coop'
+  | 'word-speed'
+  | 'card-luck'
+  | 'reflex-timer';
+
 export interface GameCatalogItem {
   id: GameId;
   title: string;
   subtitle: string;
   durationLabel: string;
   playersLabel: string;
+  minPlayers: number;
+  maxPlayers: number;
   genreLabel: string;
+  genreTag: Exclude<GenreTag, 'all'>;
   soloFriendly: boolean;
   partyFriendly: boolean;
   categories: GameCategoryFilter[];

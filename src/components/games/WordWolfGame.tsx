@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, Eye, EyeOff, Plus, RotateCcw, Timer, Trash2, Users } from 'lucide-react';
-import { WORD_WOLF_PAIRS, WordWolfPair } from '../../data/portalData';
+import { ArrowLeft, Eye, EyeOff, RotateCcw, Timer, Users } from 'lucide-react';
+import { WORD_WOLF_PAIRS, WordWolfPair, makeFunnyPlayerNames } from '../../data/portalData';
 import { soundEngine } from '../../utils/sound';
 import { ResultSponsorBanner } from '../ResultSponsorBanner';
+import { RuleReaderButton } from '../RuleReaderButton';
 
 interface WordWolfGameProps {
+  initialPlayerCount?: number;
   showResultBanner: boolean;
   onExit: () => void;
   onGameStart: () => void;
@@ -14,16 +16,19 @@ interface WordWolfGameProps {
 
 type Phase = 'TITLE_MENU' | 'REVEAL_PASS' | 'PLAYING' | 'VOTING' | 'GAME_OVER';
 
+const makePlayers = (count: number) => makeFunnyPlayerNames(count);
+
 export const WordWolfGame: React.FC<WordWolfGameProps> = ({
+  initialPlayerCount,
   showResultBanner,
   onExit,
   onGameStart,
   onGameComplete,
   onSponsorClick,
 }) => {
+  const defaultCount = Math.min(8, Math.max(3, initialPlayerCount ?? 4));
   const [phase, setPhase] = useState<Phase>('TITLE_MENU');
-  const [players, setPlayers] = useState<string[]>(['プレイヤー1', 'プレイヤー2', 'プレイヤー3', 'プレイヤー4']);
-  const [newPlayerName, setNewPlayerName] = useState('');
+  const [players, setPlayers] = useState<string[]>(() => makePlayers(defaultCount));
   const [discussionMinutes, setDiscussionMinutes] = useState(3);
   const [categoryFilter, setCategoryFilter] = useState<'すべて' | WordWolfPair['category']>('すべて');
   const [wolfCount, setWolfCount] = useState(1);
@@ -59,19 +64,10 @@ export const WordWolfGame: React.FC<WordWolfGameProps> = ({
     return () => window.clearInterval(id);
   }, [phase, timerPaused]);
 
-  const handleAddPlayer = () => {
-    const trimmed = newPlayerName.trim();
-    if (!trimmed || players.length >= 8) return;
+  const handleSetPlayerCount = (count: number) => {
     soundEngine.playClick();
-    setPlayers((prev) => [...prev, trimmed]);
-    setNewPlayerName('');
-  };
-
-  const handleRemovePlayer = (idx: number) => {
-    if (players.length <= 3) return;
-    soundEngine.playClick();
-    setPlayers((prev) => prev.filter((_, i) => i !== idx));
-    if (wolfCount >= players.length - 1) setWolfCount(1);
+    setPlayers(makePlayers(count));
+    if (count < 6) setWolfCount(1);
   };
 
   const startGame = () => {
@@ -139,7 +135,6 @@ export const WordWolfGame: React.FC<WordWolfGameProps> = ({
     return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   };
 
-  // Compute executed player(s)
   const maxVotes = Math.max(0, ...Object.values(votes));
   const topVotedIndices = Object.entries(votes)
     .filter(([, count]) => count === maxVotes)
@@ -147,132 +142,97 @@ export const WordWolfGame: React.FC<WordWolfGameProps> = ({
   const citizenWon = topVotedIndices.some((idx) => wolfIndices.includes(idx));
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
-      <div className="mb-6 flex items-center justify-between">
+    <div className="mx-auto max-w-3xl w-full h-full flex flex-col px-3 py-2 sm:px-6 sm:py-4 overflow-hidden">
+      <div className="mb-2 flex items-center justify-between shrink-0">
         <button
           type="button"
           onClick={onExit}
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-950 transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-950 transition-colors cursor-pointer"
         >
           <ArrowLeft className="h-4 w-4" />
-          <span>ゲーム広場に戻る</span>
+          <span>戻る</span>
         </button>
-        <div className="text-xs text-slate-500">
+        <div className="text-[11px] sm:text-xs text-slate-500">
           <span>ワードウルフ 10min</span>
           <span className="mx-1.5" aria-hidden="true">·</span>
-          <span>3〜8人</span>
+          <span>{players.length}人</span>
         </div>
       </div>
 
       {phase === 'TITLE_MENU' && (
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 space-y-6">
-          <div className="space-y-2 border-b border-slate-200 pb-5">
-            <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-950">
-              ワードウルフ 10min
-            </h1>
-            <p className="text-sm text-slate-600 leading-relaxed">
-              全員に配られたお題について3分間雑談しよう。たった{players.length >= 6 ? wolfCount : 1}人だけ配られたお題が少し違う「ウルフ」が紛れ込んでいます。誰がウルフか見抜けば市民の勝ち！
+        <section className="flex-1 min-h-0 flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 overflow-y-auto gap-3">
+          <div className="space-y-1.5 border-b border-slate-200 pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h1 className="font-display text-xl sm:text-2xl font-extrabold text-slate-950">
+                ワードウルフ 10min
+              </h1>
+              <RuleReaderButton script="ルールを説明します。ワードウルフ。全員にお題が配られますが、少数だけ違うお題を持つウルフが混ざっています。スマホを回して自分のお題を確認したら、話し合いで誰がウルフか見抜いてください。" />
+            </div>
+            <p className="text-xs sm:text-sm text-slate-600 leading-snug">
+              少数だけ違うお題の「ウルフ」を雑談で見破ろう！ウルフは{players.length >= 6 ? wolfCount : 1}人です。
             </p>
           </div>
 
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <label className="text-sm font-semibold text-slate-900 flex items-center gap-1.5">
-                <Users className="h-4 w-4 text-slate-500" />
-                参加メンバー ({players.length}/8人)
-              </label>
-              <span className="text-xs text-slate-500">タップして名前編集可</span>
+          <div className="space-y-1.5">
+            <label className="text-xs sm:text-sm font-semibold text-slate-900 flex items-center gap-1.5">
+              <Users className="h-4 w-4 text-slate-500" />
+              参加人数 ({players.length}人)
+            </label>
+            <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
+              {[3, 4, 5, 6, 7, 8].map((count) => {
+                const active = players.length === count;
+                return (
+                  <button
+                    key={count}
+                    type="button"
+                    onClick={() => handleSetPlayerCount(count)}
+                    className={`rounded-lg border py-2 text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
+                      active
+                        ? 'border-rose-600 bg-rose-600 text-white'
+                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-400'
+                    }`}
+                  >
+                    {count}人
+                  </button>
+                );
+              })}
             </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {players.map((name, idx) => (
-                <div
-                  key={idx}
-                  className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"
-                >
-                  <span className="font-mono text-xs text-slate-400 w-5">{idx + 1}.</span>
-                  <input
-                    type="text"
-                    value={name}
-                    maxLength={12}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setPlayers((prev) => prev.map((p, i) => (i === idx ? val : p)));
-                    }}
-                    className="w-full bg-transparent text-sm font-medium text-slate-900 focus:outline-none"
-                  />
-                  {players.length > 3 && (
-                    <button
-                      type="button"
-                      onClick={() => handleRemovePlayer(idx)}
-                      aria-label={`${name}を削除`}
-                      className="text-slate-400 hover:text-rose-600 transition-colors cursor-pointer"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-
-            {players.length < 8 && (
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={newPlayerName}
-                  onChange={(e) => setNewPlayerName(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') handleAddPlayer();
-                  }}
-                  placeholder="新しいプレイヤー名を入力..."
-                  className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-rose-600 focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={handleAddPlayer}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-100 whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <Plus className="h-4 w-4" />
-                  <span>追加</span>
-                </button>
-              </div>
-            )}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-slate-100">
+          <div className="grid grid-cols-3 gap-2 sm:gap-3 pt-1 border-t border-slate-100">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">お題ジャンル</label>
+              <label className="block text-[11px] font-semibold text-slate-700 mb-1">お題ジャンル</label>
               <select
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value as 'すべて' | WordWolfPair['category'])}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs sm:text-sm text-slate-900"
               >
-                <option value="すべて">すべてランダム</option>
+                <option value="すべて">すべて</option>
                 <option value="グルメ">グルメ</option>
                 <option value="日常">日常</option>
-                <option value="恋バナ・学校">恋バナ・学校</option>
+                <option value="恋バナ・学校">恋バナ</option>
                 <option value="エンタメ">エンタメ</option>
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">話し合い時間</label>
+              <label className="block text-[11px] font-semibold text-slate-700 mb-1">制限時間</label>
               <select
                 value={discussionMinutes}
                 onChange={(e) => setDiscussionMinutes(Number(e.target.value))}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs sm:text-sm text-slate-900"
               >
-                <option value={2}>2分（超スピーディ）</option>
-                <option value={3}>3分（標準）</option>
-                <option value={5}>5分（じっくり）</option>
+                <option value={2}>2分</option>
+                <option value={3}>3分</option>
+                <option value={5}>5分</option>
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">ウルフ人数</label>
+              <label className="block text-[11px] font-semibold text-slate-700 mb-1">ウルフ数</label>
               <select
                 value={players.length >= 6 ? wolfCount : 1}
                 disabled={players.length < 6}
                 onChange={(e) => setWolfCount(Number(e.target.value))}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 disabled:bg-slate-100 disabled:text-slate-500"
+                className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs sm:text-sm text-slate-900 disabled:bg-slate-100 disabled:text-slate-500"
               >
                 <option value={1}>1人</option>
                 {players.length >= 6 && <option value={2}>2人</option>}
@@ -283,7 +243,7 @@ export const WordWolfGame: React.FC<WordWolfGameProps> = ({
           <button
             type="button"
             onClick={startGame}
-            className="w-full rounded-xl bg-rose-600 py-3.5 text-base font-bold text-white hover:bg-rose-700 transition-colors cursor-pointer"
+            className="w-full rounded-xl bg-rose-600 py-3 text-sm sm:text-base font-bold text-white hover:bg-rose-700 transition-colors cursor-pointer shrink-0"
           >
             お題を配布してスタート
           </button>
@@ -291,32 +251,37 @@ export const WordWolfGame: React.FC<WordWolfGameProps> = ({
       )}
 
       {phase === 'REVEAL_PASS' && (
-        <section className="rounded-2xl border border-slate-200 bg-slate-950 p-6 sm:p-10 text-center text-white space-y-6">
-          <div className="text-xs text-slate-400 font-mono tabular-nums">
-            配布チェック {revealIndex + 1} / {players.length}
-          </div>
-          <h2 className="font-display text-2xl sm:text-3xl font-bold">
-            {players[revealIndex]} さんの番です
+        <section className="flex-1 min-h-0 flex flex-col justify-center rounded-2xl border border-slate-200 bg-slate-950 p-4 sm:p-8 text-center text-white space-y-3.5 overflow-y-auto">
+          <p className="text-xs font-bold text-amber-300">
+            {revealIndex > 0
+              ? `スマホを次の人（${revealIndex + 1}人目）へ渡してください`
+              : `スマホを 1人目 の人が持ってください`}
+            <span className="ml-2 font-mono text-slate-400 tabular-nums">
+              ({revealIndex + 1} / {players.length})
+            </span>
+          </p>
+          <h2 className="font-display text-xl sm:text-2xl font-bold leading-snug">
+            {revealIndex + 1}人目のあなたは「{players[revealIndex]}」さんです
           </h2>
-          <p className="text-sm text-slate-300 max-w-md mx-auto">
-            他の人が画面を見ていないことを確認してから、下のボタンを押してお題を確認してください。
+          <p className="text-xs sm:text-sm text-slate-300 max-w-md mx-auto">
+            他の人に見られないように「お題を見る」を押して、自分のお題を確認してください。
           </p>
 
-          <div className="mx-auto max-w-sm rounded-xl border border-slate-800 bg-slate-900 p-8">
+          <div className="mx-auto w-full max-w-sm rounded-xl border border-slate-800 bg-slate-900 p-6">
             {isWordVisible ? (
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 <p className="text-xs text-slate-400">あなたのお題</p>
                 <p className="font-display text-3xl font-extrabold text-rose-400">
                   {wolfIndices.includes(revealIndex) ? currentPair.wolf : currentPair.majority}
                 </p>
-                <p className="text-xs text-slate-400 pt-2">覚えたら隠して次の人へ渡してください</p>
+                <p className="text-xs text-slate-400 pt-1">覚えたら隠して次の人へ</p>
               </div>
             ) : (
-              <div className="py-4 text-slate-400 text-sm">お題は隠されています</div>
+              <div className="py-3 text-slate-400 text-sm">お題は隠されています</div>
             )}
           </div>
 
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5">
             <button
               type="button"
               onClick={() => {
@@ -335,7 +300,7 @@ export const WordWolfGame: React.FC<WordWolfGameProps> = ({
                 onClick={handleNextReveal}
                 className="w-full sm:w-auto rounded-lg bg-rose-600 px-6 py-3 text-sm font-bold text-white hover:bg-rose-700 cursor-pointer"
               >
-                {revealIndex + 1 < players.length ? '覚えた！次の人へ' : '全員確認完了 · 話し合い開始'}
+                {revealIndex + 1 < players.length ? '覚えた！次の人へ' : '全員確認完了 · 開始'}
               </button>
             )}
           </div>
@@ -343,14 +308,14 @@ export const WordWolfGame: React.FC<WordWolfGameProps> = ({
       )}
 
       {phase === 'PLAYING' && (
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-10 text-center space-y-6">
-          <div className="text-xs text-slate-500">
+        <section className="flex-1 min-h-0 flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 sm:p-8 text-center overflow-y-auto gap-3">
+          <div className="text-xs text-slate-500 shrink-0">
             <span>話し合いタイム</span>
             <span className="mx-1.5" aria-hidden="true">·</span>
             <span>ジャンル: {currentPair.category}</span>
           </div>
 
-          <div className="py-2">
+          <div className="my-auto space-y-2">
             <div
               className={`font-mono text-6xl sm:text-7xl font-bold tabular-nums ${
                 secondsLeft <= 15 ? 'text-rose-600' : 'text-slate-950'
@@ -358,59 +323,58 @@ export const WordWolfGame: React.FC<WordWolfGameProps> = ({
             >
               {formatTime(secondsLeft)}
             </div>
-            <p className="mt-2 text-sm text-slate-600">
-              自分のお題がバレないように質問し合って、ウルフを特定しよう！
+            <p className="text-xs sm:text-sm text-slate-600">
+              質問し合って、少数派のウルフを特定しよう！
             </p>
+            {showHint && (
+              <div className="mx-auto max-w-md rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs sm:text-sm text-slate-700">
+                ヒント：{currentPair.hint}
+              </div>
+            )}
           </div>
 
-          {showHint && (
-            <div className="mx-auto max-w-md rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
-              トークのヒント：{currentPair.hint}
+          <div className="space-y-3 shrink-0">
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playClick();
+                  setTimerPaused((p) => !p);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-800 hover:bg-slate-50 cursor-pointer"
+              >
+                <Timer className="h-4 w-4" />
+                <span>{timerPaused ? '再開' : '一時停止'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playClick();
+                  setSecondsLeft((s) => s + 60);
+                }}
+                className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-800 hover:bg-slate-50 cursor-pointer"
+              >
+                +1分
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playClick();
+                  setShowHint((h) => !h);
+                }}
+                className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-800 hover:bg-slate-50 cursor-pointer"
+              >
+                {showHint ? 'ヒント閉じる' : '会話ヒント'}
+              </button>
             </div>
-          )}
 
-          <div className="flex flex-wrap items-center justify-center gap-3">
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.playClick();
-                setTimerPaused((p) => !p);
-              }}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-50 cursor-pointer"
-            >
-              <Timer className="h-4 w-4" />
-              <span>{timerPaused ? '再開' : '一時停止'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.playClick();
-                setSecondsLeft((s) => s + 60);
-              }}
-              className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-50 cursor-pointer"
-            >
-              +1分延長
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                soundEngine.playClick();
-                setShowHint((h) => !h);
-              }}
-              className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-50 cursor-pointer"
-            >
-              {showHint ? 'ヒントを閉じる' : '会話ヒントを見る'}
-            </button>
-          </div>
-
-          <div className="pt-4 border-t border-slate-100">
             <button
               type="button"
               onClick={() => {
                 soundEngine.playClick();
                 setPhase('VOTING');
               }}
-              className="w-full sm:w-auto rounded-xl bg-rose-600 px-8 py-3.5 text-base font-bold text-white hover:bg-rose-700 cursor-pointer"
+              className="w-full rounded-xl bg-rose-600 px-6 py-3 text-sm sm:text-base font-bold text-white hover:bg-rose-700 cursor-pointer"
             >
               話し合い終了 · 投票へ進む
             </button>
@@ -419,30 +383,35 @@ export const WordWolfGame: React.FC<WordWolfGameProps> = ({
       )}
 
       {phase === 'VOTING' && (
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 space-y-6">
-          <div className="text-center space-y-2">
-            <p className="font-mono text-xs text-slate-500 tabular-nums">
-              投票 {voterIndex + 1} / {players.length}
+        <section className="flex-1 min-h-0 flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 overflow-y-auto gap-3">
+          <div className="text-center space-y-1 shrink-0">
+            <p className="text-xs font-bold text-rose-600">
+              {voterIndex > 0
+                ? `スマホを次の人（${voterIndex + 1}人目）へ渡してください`
+                : `スマホを 1人目 の人が持ってください`}
+              <span className="ml-2 font-mono text-slate-500 tabular-nums">
+                ({voterIndex + 1} / {players.length})
+              </span>
             </p>
-            <h2 className="font-display text-2xl font-bold text-slate-950">
-              {players[voterIndex]} さん、ウルフだと思う人を選んでください
+            <h2 className="font-display text-lg sm:text-xl font-bold text-slate-950">
+              {voterIndex + 1}人目のあなたは「{players[voterIndex]}」さんです
             </h2>
-            <p className="text-sm text-slate-600">
-              1人ずつタップして秘密投票します。
-            </p>
+            <p className="text-xs text-slate-600">ウルフだと思う人を1人選んで投票してください</p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-2 my-auto">
             {players.map((name, idx) => (
               <button
                 key={idx}
                 type="button"
                 disabled={idx === voterIndex}
                 onClick={() => handleCastVote(idx)}
-                className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-5 py-4 text-left text-base font-semibold text-slate-900 hover:border-rose-600 hover:bg-rose-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 py-3 text-left text-xs sm:text-sm font-semibold text-slate-900 hover:border-rose-600 hover:bg-rose-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
               >
-                <span>{name}</span>
-                <span className="text-xs text-slate-500">{idx === voterIndex ? '自分' : '投票する'}</span>
+                <span className="truncate">{name}</span>
+                <span className="text-[11px] text-slate-500 shrink-0 ml-1">
+                  {idx === voterIndex ? '自分' : '投票'}
+                </span>
               </button>
             ))}
           </div>
@@ -450,43 +419,43 @@ export const WordWolfGame: React.FC<WordWolfGameProps> = ({
       )}
 
       {phase === 'GAME_OVER' && (
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 space-y-6">
-          <div className="text-center space-y-2 pb-4 border-b border-slate-200">
-            <p className="text-xs font-semibold text-rose-600">結果発表</p>
-            <h2 className="font-display text-3xl font-extrabold text-slate-950">
+        <section className="flex-1 min-h-0 flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-6 overflow-y-auto gap-2.5">
+          <div className="text-center space-y-0.5 pb-2 border-b border-slate-200 shrink-0">
+            <p className="text-[11px] font-semibold text-rose-600">結果発表</p>
+            <h2 className="font-display text-xl sm:text-2xl font-extrabold text-slate-950">
               {citizenWon ? '市民チームの勝利！' : 'ウルフの逃げ切り勝利！'}
             </h2>
-            <p className="text-sm text-slate-600">
+            <p className="text-xs text-slate-600 truncate">
               最多票: {topVotedIndices.map((i) => players[i]).join(' / ')} ({maxVotes}票)
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-5">
-              <p className="text-xs text-slate-500">市民のお題（多数派）</p>
-              <p className="mt-1 font-display text-2xl font-bold text-slate-950">{currentPair.majority}</p>
+          <div className="grid grid-cols-2 gap-2.5 shrink-0">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-2.5 sm:p-3.5">
+              <p className="text-[11px] text-slate-500">市民のお題</p>
+              <p className="font-display text-base sm:text-xl font-bold text-slate-950 truncate">{currentPair.majority}</p>
             </div>
-            <div className="rounded-xl border border-rose-200 bg-rose-50 p-5">
-              <p className="text-xs text-rose-700">ウルフのお題（少数派）</p>
-              <p className="mt-1 font-display text-2xl font-bold text-rose-700">{currentPair.wolf}</p>
+            <div className="rounded-xl border border-rose-200 bg-rose-50 p-2.5 sm:p-3.5">
+              <p className="text-[11px] text-rose-700">ウルフのお題</p>
+              <p className="font-display text-base sm:text-xl font-bold text-rose-700 truncate">{currentPair.wolf}</p>
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-200 p-4">
-            <p className="text-xs font-semibold text-slate-500 mb-3">全員の正体と得票数</p>
-            <div className="divide-y divide-slate-100">
+          <div className="rounded-xl border border-slate-200 p-2.5 sm:p-3 shrink-0">
+            <p className="text-[11px] font-semibold text-slate-500 mb-1.5">正体と得票数</p>
+            <div className="grid grid-cols-2 gap-x-3 gap-y-1">
               {players.map((name, idx) => {
                 const isWolf = wolfIndices.includes(idx);
                 return (
-                  <div key={idx} className="flex items-center justify-between py-2.5 text-sm">
-                    <div className="flex items-center gap-2">
-                      <span className="font-semibold text-slate-900">{name}</span>
-                      <span className="text-xs text-slate-500">
-                        ({isWolf ? 'ウルフ' : '市民'})
+                  <div key={idx} className="flex items-center justify-between text-xs py-0.5">
+                    <span className="truncate font-semibold text-slate-900">
+                      {name}
+                      <span className={`ml-1 font-normal ${isWolf ? 'text-rose-600 font-bold' : 'text-slate-500'}`}>
+                        ({isWolf ? '狼' : '市'})
                       </span>
-                    </div>
-                    <span className="font-mono text-xs text-slate-600 tabular-nums">
-                      {votes[idx] || 0} 票
+                    </span>
+                    <span className="font-mono text-slate-600 tabular-nums shrink-0 ml-1">
+                      {votes[idx] || 0}票
                     </span>
                   </div>
                 );
@@ -494,27 +463,26 @@ export const WordWolfGame: React.FC<WordWolfGameProps> = ({
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-3">
+          <div className="flex gap-2 shrink-0">
             <button
               type="button"
               onClick={startGame}
-              className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-rose-600 px-6 py-3.5 text-sm font-bold text-white hover:bg-rose-700 cursor-pointer"
+              className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2.5 text-xs sm:text-sm font-bold text-white hover:bg-rose-700 cursor-pointer"
             >
               <RotateCcw className="h-4 w-4" />
-              <span>同じメンバーでもう1回遊ぶ</span>
+              <span>もう1回遊ぶ</span>
             </button>
             <button
               type="button"
               onClick={() => setPhase('TITLE_MENU')}
-              className="rounded-xl border border-slate-300 bg-white px-5 py-3.5 text-sm font-semibold text-slate-800 hover:bg-slate-50 cursor-pointer"
+              className="rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-800 hover:bg-slate-50 cursor-pointer shrink-0"
             >
-              メンバー変更
+              人数変更
             </button>
           </div>
 
           <ResultSponsorBanner
             visible={showResultBanner}
-            shareText={`【JUPPON ワードウルフ】${citizenWon ? '市民の勝利！' : 'ウルフの勝利！'} 市民「${currentPair.majority}」vs ウルフ「${currentPair.wolf}」`}
             onSponsorClick={onSponsorClick}
           />
         </section>

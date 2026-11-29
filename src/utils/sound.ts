@@ -117,6 +117,53 @@ class SoundEngine {
       osc.stop(start + 0.35);
     });
   }
+
+  public isSpeechSupported(): boolean {
+    return (
+      typeof window !== 'undefined' &&
+      'speechSynthesis' in window &&
+      typeof SpeechSynthesisUtterance !== 'undefined'
+    );
+  }
+
+  public stopSpeaking() {
+    if (!this.isSpeechSupported()) return;
+    try {
+      window.speechSynthesis.cancel();
+    } catch {
+      // Ignore browser speech cancellation errors
+    }
+  }
+
+  public speak(
+    text: string,
+    callbacks?: { onStart?: () => void; onEnd?: () => void }
+  ): boolean {
+    if (!this.isSpeechSupported()) return false;
+    try {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'ja-JP';
+      utterance.rate = 1.05;
+      utterance.pitch = 1.0;
+
+      const voices = window.speechSynthesis.getVoices();
+      const jaVoice = voices.find((v) => v.lang.toLowerCase().startsWith('ja'));
+      if (jaVoice) {
+        utterance.voice = jaVoice;
+      }
+
+      utterance.onstart = () => callbacks?.onStart?.();
+      utterance.onend = () => callbacks?.onEnd?.();
+      utterance.onerror = () => callbacks?.onEnd?.();
+
+      window.speechSynthesis.speak(utterance);
+      return true;
+    } catch {
+      callbacks?.onEnd?.();
+      return false;
+    }
+  }
 }
 
 export const soundEngine = new SoundEngine();
